@@ -13,11 +13,51 @@
 
 import Stripe from 'stripe';
 import { kv } from '@vercel/kv';
+import { Resend } from 'resend';
 
 // Vercel parses the body by default; we need the raw bytes to verify the signature.
 export const config = { api: { bodyParser: false } };
 
 const VALID_SESSIONS = new Set(['s1', 's2']);
+
+// Decode base64url-encoded registration payload from client_reference_id
+function parseRefId(refId) {
+  try {
+    // Try new base64 JSON format first
+    const padded = refId.replace(/-/g, '+').replace(/_/g, '/');
+    const pad = padded.length % 4 ? '='.repeat(4 - padded.length % 4) : '';
+    const json = Buffer.from(padded + pad, 'base64').toString('utf8');
+    const data = JSON.parse(json);
+    if (data.slug && data.sessionId) return data;
+  } catch {}
+  // Fall back to legacy pipe-delimited format: slug|sessionId|name
+  const parts = refId.split('|');
+  if (parts.length >= 2) {
+    return { slug: parts[0], sessionId: parts[1], name: parts[2] || '', legacy: true };
+  }
+  return null;
+}
+
+async function sendRegistrationEmail(reg) {
+  const resend = new Resend(process.env.RESEND_API_KEY);
+  const subject = `New ${reg.eventName || reg.slug} Registration — ${reg.name}`;
+  const html = `
+    <h2 style="color:#0C2340;font-family:Arial,sans-serif">New Registration (Payment Confirmed ✓)</h2>
+    <p style="font-family:Arial,sans-serif"><strong>Event:</strong> ${reg.eventName || reg.slug}${reg.displayDate ? ' — ' + reg.displayDate : ''}</p>
+    <p style="font-family:Arial,sans-serif"><strong>Athlete:</strong> ${reg.name}</p>
+    <p style="font-family:Arial,sans-serif"><strong>Session:</strong> ${reg.sessionLabel || reg.sessionId}</p>
+    ${reg.grade ? `<p style="font-family:Arial,sans-serif"><strong>Grade:</strong> ${reg.grade}</p>` : ''}
+    ${reg.school ? `<p style="font-family:Arial,sans-serif"><strong>School:</strong> ${reg.school}</p>` : ''}
+    ${reg.email ? `<p style="font-family:Arial,sans-serif"><strong>Parent Email:</strong> ${reg.email}</p>` : ''}
+    ${reg.phone ? `<p style="font-family:Arial,sans-serif"><strong>Parent Phone:</strong> ${reg.phone}</p>` : ''}
+  `;
+  await resend.emails.send({
+    from: 'California Athletic Academy <noreply@californiaathleticacademy.com>',
+    to: 'Quentincarr@gmail.com',
+    subject,
+    html,
+  });
+}
 
 async function getRawBody(req) {
   return new Promise((resolve, reject) => {
@@ -55,23 +95,34 @@ export default async function handler(req, res) {
     return res.status(200).json({ received: true, action: 'ignored' });
   }
 
-  const session = event.data.object;
-  const refId = session.client_reference_id || '';
+  const stripeSession = event.data.object;
+  const refId = stripeSession.client_reference_id || '';
 
-  // Parse format: "{slug}|{sessionId}|{name}"
-  const parts = refId.split('|');
-  const sessionId = parts[1]; // e.g. "s1" or "s2"
+  const reg = parseRefId(refId);
+  const sessionId = reg?.sessionId;
 
+  // --- Send confirmation email ---
+  if (reg) {
+    try {
+      await sendRegistrationEmail(reg);
+      console.log(`Confirmation email sent for ${reg.name} (${sessionId})`);
+    } catch (emailErr) {
+      // Don't fail the webhook if email fails — log and continue
+      console.error('Email send failed:', emailErr.message);
+    }
+  } else {
+    console.log(`Webhook: could not parse client_reference_id "${refId}" — skipping email`);
+  }
+
+  // --- Decrement spot counter ---
   if (!sessionId || !VALID_SESSIONS.has(sessionId)) {
-    // Not a co-ed event or missing session — log and return 200 so Stripe doesn't retry
-    console.log(`Webhook received but no valid session ID in ref: "${refId}" — skipping KV decrement`);
-    return res.status(200).json({ received: true, action: 'skipped', refId });
+    console.log(`No valid session ID in ref: "${refId}" — skipping KV decrement`);
+    return res.status(200).json({ received: true, action: 'email_only', refId });
   }
 
   const kvKey = `spots:${sessionId}`;
 
   try {
-    // Read current available count
     const current = await kv.hgetall(kvKey);
     const available = parseInt(current?.available ?? 64);
 
@@ -81,19 +132,12 @@ export default async function handler(req, res) {
     }
 
     const newAvailable = available - 1;
-    const isOpen = newAvailable > 0;
+    await kv.hset(kvKey, { available: newAvailable, open: newAvailable > 0 });
 
-    await kv.hset(kvKey, {
-      available: newAvailable,
-      open: isOpen,
-    });
-
-    console.log(`Spot decremented: ${sessionId} → ${newAvailable} remaining (ref: ${refId})`);
+    console.log(`Spot decremented: ${sessionId} → ${newAvailable} remaining`);
     return res.status(200).json({ received: true, action: 'decremented', sessionId, newAvailable });
 
   } catch (err) {
-    // Log the error but return 200 so Stripe doesn't keep retrying.
-    // The admin panel can manually adjust if KV is temporarily unreachable.
     console.error(`KV decrement failed for ${sessionId}:`, err.message);
     return res.status(200).json({ received: true, action: 'kv_error', error: err.message });
   }

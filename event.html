@@ -810,6 +810,35 @@ async function submitRegistration() {
   btn.textContent = 'Registering…';
 
   try {
+    // Paid events: redirect to Stripe WITHOUT sending email yet.
+    // The Stripe webhook (api/stripe-webhook.js) sends the confirmation email
+    // after checkout.session.completed fires — so email only goes out if payment succeeds.
+    if (EVENT.fees && EVENT.fees.registration > 0 && EVENT.fees.stripeLink) {
+      btn.textContent = 'Redirecting to payment…';
+      // Encode all registration data in client_reference_id so the webhook can
+      // build the confirmation email without a separate database lookup.
+      // Format: base64(JSON({ slug, sessionId, sessionLabel, name, grade, school, email, phone, eventName, displayDate }))
+      const regData = {
+        slug: EVENT.slug,
+        sessionId: selectedSession,
+        sessionLabel,
+        name: firstName + ' ' + lastName,
+        grade: grade || '',
+        school: school || '',
+        email,
+        phone: phone || '',
+        eventName: EVENT.name,
+        displayDate: EVENT.displayDate || ''
+      };
+      const refId = btoa(unescape(encodeURIComponent(JSON.stringify(regData)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+      const stripeUrl = EVENT.fees.stripeLink +
+        '?prefilled_email=' + encodeURIComponent(email) +
+        '&client_reference_id=' + encodeURIComponent(refId);
+      window.location.href = stripeUrl;
+      return;
+    }
+
+    // Free events: send email directly
     const res = await fetch('/api/send-email', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -830,19 +859,6 @@ async function submitRegistration() {
     });
 
     if (res.ok) {
-      // Paid events: redirect to Stripe after notification email is sent
-      if (EVENT.fees && EVENT.fees.registration > 0 && EVENT.fees.stripeLink) {
-        btn.textContent = 'Redirecting to payment…';
-        // Pre-fill the athlete's email on the Stripe checkout page
-        // client_reference_id format: {slug}|{sessionId}|{firstName} {lastName}
-        // The webhook parses this to know which KV counter to decrement.
-        const refId = EVENT.slug + '|' + selectedSession + '|' + firstName + ' ' + lastName;
-        const stripeUrl = EVENT.fees.stripeLink +
-          '?prefilled_email=' + encodeURIComponent(email) +
-          '&client_reference_id=' + encodeURIComponent(refId);
-        window.location.href = stripeUrl;
-        return;
-      }
 
       document.getElementById('form-wrap').style.display = 'none';
       document.getElementById('success-state').style.display = 'block';
