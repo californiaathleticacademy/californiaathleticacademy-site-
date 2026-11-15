@@ -45,7 +45,7 @@ export default async function handler(req, res) {
         currency: 'usd',
         product_data: {
           name: 'Monthly Program — California Athletic Academy',
-          description: `Every Sunday · Starting November 8th · ${sessionLabel}`,
+          description: `Every Sunday · Starting November 15th · ${sessionLabel}`,
         },
         unit_amount: fullAmount, // $199.00 base, reduced by promo
         recurring: { interval: 'month' },

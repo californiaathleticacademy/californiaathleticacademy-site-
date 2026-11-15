@@ -25,10 +25,15 @@ export default async function handler(req, res) {
 
   const isMonthly = event && event.toLowerCase().includes('monthly');
   const eventLabel = isMonthly
-    ? 'Monthly Program — Every Sunday · Starting November 8th'
+    ? 'Monthly Program — Every Sunday · Starting November 15th'
     : 'Girls Basketball Skills Clinic';
 
-  const sessionLabel = 'Ball Handling & Shooting Clinic — Grades 4th–12th (8:30 AM – 10:00 AM)';
+  // Session labels match the actual monthly program sessions
+  const SESSION_LABELS = {
+    s1: 'Session 1: Grades 4th–8th (10:00 AM – 12:00 PM)',
+    s2: 'Session 2: High School Division (12:00 PM – 2:00 PM)',
+  };
+  const sessionLabel = SESSION_LABELS[session] || session;
 
   const timestamp = new Date().toLocaleString('en-US', {
     timeZone: 'America/Los_Angeles',
@@ -100,7 +105,7 @@ export default async function handler(req, res) {
               ${isMonthly ? `
               <div style="background:#fff3cd;border:1px solid #ffc107;border-radius:6px;padding:16px 20px;margin-bottom:24px;">
                 <p style="font-size:13px;color:#856404;margin:0;font-weight:700;">⚠️ RSVP Balance Due — Action Required</p>
-                <p style="font-size:13px;color:#856404;margin:8px 0 0;">Your remaining balance of <strong>$159.20</strong> must be paid in full <strong>24 hours before your first session (November 8th)</strong>. If payment is not received by then, your RSVP and any contributions raised on your behalf will be forfeited.</p>
+                <p style="font-size:13px;color:#856404;margin:8px 0 0;">Your remaining balance of <strong>$159.20</strong> must be paid in full <strong>24 hours before your first session (November 15th)</strong>. If payment is not received by then, your RSVP and any contributions raised on your behalf will be forfeited.</p>
                 <a href="https://californiaathleticacademy.com/monthly-program" style="display:inline-block;margin-top:14px;background:#B8860B;color:#fff;font-weight:700;font-size:13px;letter-spacing:1px;text-transform:uppercase;text-decoration:none;padding:10px 20px;border-radius:3px;">Complete Payment →</a>
               </div>
               ` : `
