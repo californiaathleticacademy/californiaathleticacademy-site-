@@ -718,23 +718,12 @@
     (isRsvp ? btnRsvp : btnFull).textContent = 'Redirecting to payment…';
 
     try {
-      // Send registration notification email
-      await fetch('/api/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          firstName, lastName, email, phone, grade, skillLevel, school,
-          session: selectedSession,
-          event: 'Monthly Program — Every Sunday',
-        })
-      });
-
-      // Create Stripe checkout session
+      // Create Stripe checkout session — email is sent after payment via webhook
       const endpoint = isRsvp ? '/api/monthly-rsvp' : '/api/monthly-checkout';
       const checkoutRes = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ firstName, lastName, email, session: selectedSession, grade, skillLevel, school, promoCode: appliedPromo?.code || '' })
+        body: JSON.stringify({ firstName, lastName, email, phone, session: selectedSession, grade, skillLevel, school, promoCode: appliedPromo?.code || '' })
       });
 
       const checkoutData = await checkoutRes.json();

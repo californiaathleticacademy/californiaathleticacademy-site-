@@ -40,9 +40,15 @@ function parseRefId(refId) {
 
 async function sendRegistrationEmail(reg) {
   const resend = new Resend(process.env.RESEND_API_KEY);
-  const subject = `New ${reg.eventName || reg.slug} Registration — ${reg.name}`;
+  const isRsvp = reg.type === 'rsvp_deposit';
+  const paymentLabel = isRsvp
+    ? `RSVP Deposit Paid ✓ — Balance of ${reg.balanceDue || '$159.20'} due at first session`
+    : 'Payment Confirmed ✓';
+  const subject = isRsvp
+    ? `New Monthly Program RSVP — ${reg.name}`
+    : `New ${reg.eventName || reg.slug} Registration — ${reg.name}`;
   const html = `
-    <h2 style="color:#0C2340;font-family:Arial,sans-serif">New Registration (Payment Confirmed ✓)</h2>
+    <h2 style="color:#0C2340;font-family:Arial,sans-serif">New Registration (${paymentLabel})</h2>
     <p style="font-family:Arial,sans-serif"><strong>Event:</strong> ${reg.eventName || reg.slug}${reg.displayDate ? ' — ' + reg.displayDate : ''}</p>
     <p style="font-family:Arial,sans-serif"><strong>Athlete:</strong> ${reg.name}</p>
     <p style="font-family:Arial,sans-serif"><strong>Session:</strong> ${reg.sessionLabel || reg.sessionId}</p>

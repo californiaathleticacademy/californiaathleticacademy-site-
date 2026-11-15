@@ -11,7 +11,7 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
-  const { firstName, lastName, email, session, grade, skillLevel, promoCode } = req.body || {};
+  const { firstName, lastName, email, phone, session, grade, skillLevel, school, promoCode } = req.body || {};
 
   // Promo codes — keep in sync with monthly-checkout.js
   const PROMOS = {
@@ -37,9 +37,29 @@ export default async function handler(req, res) {
     ? 'Session 1: Grades 4th–8th (10:00 AM – 12:00 PM)'
     : 'Session 2: High School Division (12:00 PM – 2:00 PM)';
 
+  // Encode registration data for webhook email (same format as event.html)
+  const refData = {
+    slug: 'monthly-program',
+    sessionId: session || 's1',
+    sessionLabel,
+    name: `${firstName} ${lastName}`,
+    grade: grade || '',
+    school: school || '',
+    email,
+    phone: phone || '',
+    eventName: 'Monthly Program',
+    displayDate: 'Every Sunday · Starting November 15th',
+    type: 'rsvp_deposit',
+    balanceDue: `$${(balanceCents / 100).toFixed(2)}`,
+  };
+  const clientRefId = Buffer.from(JSON.stringify(refData))
+    .toString('base64')
+    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+
   const sessionParams = {
     mode: 'payment',
     customer_email: email,
+    client_reference_id: clientRefId,
     line_items: [{
       price_data: {
         currency: 'usd',
