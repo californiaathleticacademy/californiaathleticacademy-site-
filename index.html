@@ -340,14 +340,14 @@ footer{background:var(--navy-2);border-top:1px solid rgba(255,255,255,.08);}
     </a>
     <nav class="desktop">
       <a href="#staff">Coaching Staff</a>
-      <a href="#events">Event Registration</a>
+      <a href="/events">Events</a>
       <a href="#tryout">Free Workout &amp; Location</a>
       <a href="/merch.html">Merch</a>
     </nav>
     <div class="header-cta">
       <button class="btn-donate" onclick="openDonateModal()">Donate to California Athletic Academy</button>
       <div class="header-cta-row">
-        <a href="#events" class="btn-event">Event Registration</a>
+        <a href="/events" class="btn-event">Event Registration</a>
         <a href="#tryout" class="btn-tryout">Secure a Free Workout</a>
       </div>
     </div>
@@ -372,7 +372,7 @@ footer{background:var(--navy-2);border-top:1px solid rgba(255,255,255,.08);}
     </div>
     <nav class="mobile-nav">
       <a href="#staff" onclick="closeMenu()">Coaching Staff</a>
-      <a href="#events" onclick="closeMenu()">Event Registration</a>
+      <a href="/events" onclick="closeMenu()">Events</a>
       <a href="#tryout" onclick="closeMenu()">Free Workout &amp; Location</a>
       <a href="/merch.html">Merch</a>
       <a href="#program" onclick="closeMenu()">Our Program</a>
@@ -380,7 +380,7 @@ footer{background:var(--navy-2);border-top:1px solid rgba(255,255,255,.08);}
     </nav>
     <div class="mobile-menu-cta">
       <a href="#tryout" class="mc-gold" onclick="closeMenu()">Secure a Free Workout</a>
-      <a href="#events" class="mc-navy" onclick="closeMenu()">Event Registration</a>
+      <a href="/events" class="mc-navy" onclick="closeMenu()">Event Registration</a>
       <button class="mc-navy" style="border:1px solid rgba(184,134,11,.4);color:var(--gold);font-family:'Oswald',sans-serif;font-weight:700;font-size:14px;letter-spacing:.05em;text-transform:uppercase;padding:13px;border-radius:6px;cursor:pointer;background:rgba(184,134,11,.1);" onclick="closeMenu();openDonateModal()">Donate to California Athletic Academy</button>
     </div>
   </div>
@@ -405,7 +405,7 @@ footer{background:var(--navy-2);border-top:1px solid rgba(255,255,255,.08);}
     <p class="hero-p">We're not a club team and we don't run travel teams. California Athletic Academy's Girls Basketball Development Monthly Program is pure, elite skill development and high-energy basketball education — built to make you better for the program you already play for.</p>
     <div class="hero-btns">
       <a href="#tryout" class="hero-btn-gold">Secure a Free Workout</a>
-      <a href="#events" class="hero-btn-outline">Register for an Event</a>
+      <a href="/events" class="hero-btn-outline">View All Events</a>
     </div>
     <div class="hero-stats">
       <div><span class="stat-num">64</span><span class="stat-label">Max Players / Session</span></div>
@@ -593,49 +593,13 @@ footer{background:var(--navy-2);border-top:1px solid rgba(255,255,255,.08);}
       </div>
     </div>
 
-    <!-- Dynamic single-day events from /api/events -->
-    <div id="dynamic-events"></div>
-
-    <!-- More events CTA -->
-    <div style="text-align:center;padding:16px 0 4px">
-      <p style="font-size:14px;color:rgba(12,35,64,.5);margin:0">More events added throughout the season. Follow us to stay updated.</p>
+    <!-- View all events CTA -->
+    <div style="margin-top:12px">
+      <a href="/events" style="display:inline-flex;align-items:center;gap:8px;background:rgba(12,35,64,.06);border:1.5px solid rgba(12,35,64,.12);color:var(--navy);font-family:'Oswald',sans-serif;font-weight:600;font-size:14px;letter-spacing:.05em;text-transform:uppercase;padding:12px 20px;border-radius:8px;text-decoration:none;transition:background .15s" onmouseover="this.style.background='rgba(12,35,64,.1)'" onmouseout="this.style.background='rgba(12,35,64,.06)'">View all upcoming events →</a>
+      <p style="font-size:13px;color:rgba(12,35,64,.45);margin:12px 0 0">1-Day Passes, single sessions, and more — added throughout the season.</p>
     </div>
   </div>
 </section>
-
-<script>
-(function loadDynamicEvents() {
-  const container = document.getElementById('dynamic-events');
-  if (!container) return;
-
-  fetch('/api/events')
-    .then(r => r.json())
-    .then(events => {
-      // Filter out the clinic (free event / no fee) and show only paid single-day events
-      const singleDay = events.filter(e => e.fees && e.fees.registration > 0);
-      if (!singleDay.length) return;
-
-      singleDay.forEach(ev => {
-        const card = document.createElement('div');
-        card.style.cssText = 'background:#fff;border:1.5px solid rgba(12,35,64,.1);border-radius:14px;overflow:hidden;margin-bottom:24px';
-        card.innerHTML = `
-          <div style="background:var(--navy);padding:20px 28px 16px">
-            <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px">
-              <span style="background:var(--gold);color:var(--navy);font-family:'Oswald',sans-serif;font-size:11px;font-weight:700;letter-spacing:2px;padding:3px 10px;border-radius:20px;text-transform:uppercase">1-Day Pass</span>
-              <span style="background:rgba(255,255,255,.12);color:#fff;font-family:'Oswald',sans-serif;font-size:11px;font-weight:600;letter-spacing:1.5px;padding:3px 10px;border-radius:20px;text-transform:uppercase">${ev.badge || ''}</span>
-            </div>
-            <h3 style="font-family:'Oswald',sans-serif;font-size:26px;font-weight:700;color:#fff;margin:0 0 4px;letter-spacing:1px">${ev.name}</h3>
-            <p style="font-family:'Oswald',sans-serif;font-size:15px;color:var(--gold);margin:0;letter-spacing:.5px">${ev.displayDate} · ${ev.location}</p>
-          </div>
-          <div style="padding:24px 28px">
-            <a href="/${ev.slug}" class="btn-portal" style="display:inline-block;text-align:center">Register for ${ev.subtitle} →</a>
-          </div>`;
-        container.appendChild(card);
-      });
-    })
-    .catch(() => {}); // fail silently — static Monthly Program card always shows
-})();
-</script>
 
 <!-- TRYOUT -->
 <section id="tryout">
@@ -779,7 +743,7 @@ footer{background:var(--navy-2);border-top:1px solid rgba(255,255,255,.08);}
         <h4>Registration</h4>
         <ul>
           <li><a href="#tryout">Secure a Free Workout</a></li>
-          <li><a href="/clinic">Event Registration</a></li>
+          <li><a href="/events">Event Registration</a></li>
           <li><a href="#tryout">Location &amp; Hours</a></li>
         </ul>
       </div>
