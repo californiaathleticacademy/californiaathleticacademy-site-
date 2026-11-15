@@ -274,8 +274,10 @@ export function getEventById(id) {
 }
 
 export function getUpcomingEvents() {
-  const now = new Date();
+  // Compare ISO date strings (YYYY-MM-DD) so today's events stay visible
+  // until the end of the day, not just until midnight.
+  const today = new Date().toISOString().slice(0, 10);
   return events
-    .filter(e => new Date(e.date) >= now)
+    .filter(e => e.date >= today)
     .sort((a, b) => new Date(a.date) - new Date(b.date));
 }
