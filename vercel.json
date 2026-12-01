@@ -3,6 +3,7 @@
     { "source": "/events", "destination": "/events.html" },
     { "source": "/monthly-program", "destination": "/monthly-program.html" },
     { "source": "/clinic", "destination": "/clinic.html" },
+    { "source": "/skills-clinic", "destination": "/skills-clinic.html" },
     { "source": "/admin",  "destination": "/admin.html"  },
     { "source": "/camp",   "destination": "/event.html"  },
     { "source": "/tryout", "destination": "/event.html"  },
