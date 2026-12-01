@@ -361,25 +361,26 @@
     margin: 0 auto;
   }
 
-  .no-registration-box {
-    background: rgba(184,134,11,.08);
-    border: 1.5px solid rgba(184,134,11,.35);
-    border-radius: 12px;
-    padding: 20px 24px;
-    margin-bottom: 32px;
-    text-align: center;
+  .spot-bar-bg {
+    height: 8px;
+    background: rgba(12,35,64,.1);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 6px;
   }
-  .no-registration-box p {
-    font-family: 'Oswald', sans-serif;
-    font-size: 18px;
-    font-weight: 700;
-    color: var(--navy);
-    margin-bottom: 4px;
+  .spot-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    background: var(--navy);
+    transition: width .5s ease;
   }
-  .no-registration-box span {
-    font-size: 14px;
-    color: rgba(12,35,64,.6);
+  .spot-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: rgba(12,35,64,.5);
   }
+  .spot-label.urgent { color: #c0392b; }
+  .spot-label.full { color: #c0392b; }
 
   /* FOOTER */
   footer {
@@ -428,14 +429,19 @@
     <span class="dot">·</span>
     <span class="hero-meta-item">Rowland Heights, CA</span>
   </div>
-  <span class="free-pill">⭐ Completely Free — No Registration Required</span>
+  <span class="free-pill">⭐ Free Event · Registration Required · Capped at 64 Athletes</span>
 </div>
 
 <div class="main">
 
-  <div class="no-registration-box">
-    <p>🏀 Just Show Up!</p>
-    <span>No registration needed — walk in anytime between 10 AM and 12 PM</span>
+  <!-- Spot meter -->
+  <div style="background:#fff;border:1.5px solid rgba(12,35,64,.1);border-radius:12px;padding:20px 24px;margin-bottom:24px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <p style="font-family:'Oswald',sans-serif;font-size:14px;font-weight:700;color:var(--navy);text-transform:uppercase;letter-spacing:.5px;">Spots Available</p>
+      <span id="spot-count-label" style="font-family:'Oswald',sans-serif;font-size:14px;font-weight:700;color:var(--gold);">Loading…</span>
+    </div>
+    <div class="spot-bar-bg"><div class="spot-bar-fill" id="spot-bar" style="width:100%;"></div></div>
+    <p class="spot-label" id="spot-label">Capped at 64 athletes — register to hold your spot</p>
   </div>
 
   <div class="info-grid">
@@ -457,7 +463,7 @@
     <div class="info-card">
       <div class="info-label">Cost</div>
       <div class="info-value">100% Free</div>
-      <div class="info-sub">No fees, no registration required</div>
+      <div class="info-sub">Registration required · 64 athlete cap</div>
     </div>
   </div>
 
@@ -465,7 +471,7 @@
     <p class="section-eyebrow">// About This Clinic</p>
     <h2>Basketball Concepts for Team Players</h2>
     <p>This free skills clinic is designed specifically for RUSD Elementary Teams. We'll be going over basketball concepts to help every athlete become a better team player — from fundamentals to team-based skills that translate directly to game situations.</p>
-    <p>All skill levels are welcome. Bring your basketball shoes, a water bottle, and your best effort. This is a free, no-commitment event open to all co-ed elementary players.</p>
+    <p>All skill levels are welcome. Bring your basketball shoes, a water bottle, and your best effort. This is a free event open to all co-ed elementary players — register below to hold your spot.</p>
   </div>
 
   <div class="about-section">
@@ -491,8 +497,65 @@
     </div>
   </div>
 
-  <div style="background:var(--navy);border-radius:14px;padding:32px 28px;text-align:center;">
-    <p style="font-family:'Oswald',sans-serif;font-size:11px;font-weight:700;letter-spacing:3px;color:var(--gold);text-transform:uppercase;margin-bottom:12px;">// Questions?</p>
+  <!-- Registration Form -->
+  <p style="font-family:'Oswald',sans-serif;font-size:12px;font-weight:700;letter-spacing:2.5px;color:var(--gold);text-transform:uppercase;margin-bottom:12px">// Register — It's Free</p>
+
+  <div class="form-section">
+    <div class="form-title">Secure Your Spot</div>
+    <div class="form-subtitle">Capped at 64 athletes. Register below to hold your spot — no cost, no commitment.</div>
+
+    <div id="form-wrap">
+      <div class="form-row">
+        <div class="form-group">
+          <label for="first-name">First Name</label>
+          <input type="text" id="first-name" placeholder="First name" required>
+        </div>
+        <div class="form-group">
+          <label for="last-name">Last Name</label>
+          <input type="text" id="last-name" placeholder="Last name" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="email">Parent / Guardian Email</label>
+        <input type="email" id="email" placeholder="email@example.com" required>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="phone">Parent / Guardian Phone</label>
+          <input type="tel" id="phone" placeholder="(555) 000-0000">
+        </div>
+        <div class="form-group">
+          <label for="grade">Grade</label>
+          <select id="grade">
+            <option value="" disabled selected>Select grade</option>
+            <option value="K">Kindergarten</option>
+            <option value="1st">1st Grade</option>
+            <option value="2nd">2nd Grade</option>
+            <option value="3rd">3rd Grade</option>
+            <option value="4th">4th Grade</option>
+            <option value="5th">5th Grade</option>
+            <option value="6th">6th Grade</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="school">School <span style="color:var(--gold)">*</span></label>
+        <input type="text" id="school" placeholder="Enter athlete's school name" required>
+      </div>
+      <button class="submit-btn" id="submit-btn" onclick="submitRegistration()">
+        Reserve My Spot →
+      </button>
+    </div>
+
+    <div id="success-state" style="display:none;text-align:center;padding:16px 0;">
+      <div style="font-size:40px;margin-bottom:12px;">🏀</div>
+      <p style="font-family:'Oswald',sans-serif;font-size:20px;font-weight:700;color:var(--navy);margin-bottom:8px;">You're Registered!</p>
+      <p id="success-msg" style="font-size:14px;color:rgba(12,35,64,.65);line-height:1.6;"></p>
+    </div>
+  </div>
+
+  <div style="background:var(--navy);border-radius:14px;padding:32px 28px;text-align:center;margin-top:24px;">
+    <p style="font-family:'Oswald',sans-serif;font-size:11px;font-weight:700;letter-spacing:3px;color:var(--gold);text-transform:uppercase;margin-bottom:12px;">// See You There</p>
     <p style="font-family:'Oswald',sans-serif;font-size:22px;font-weight:700;color:#fff;margin-bottom:8px;">See You Sunday, Dec 6th!</p>
     <p style="font-size:14px;color:rgba(255,255,255,.65);margin-bottom:20px;">10:00 AM – 12:00 PM · Rowland High School Gymnasium</p>
     <a href="/" style="display:inline-block;background:var(--gold);color:var(--navy);font-family:'Oswald',sans-serif;font-size:14px;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:12px 28px;border-radius:10px;text-decoration:none;">Learn About Our Program →</a>
@@ -505,6 +568,93 @@
 </footer>
 
 <script>
+  // ── Live spot meter ────────────────────────────────────────────────────────
+  (async function loadSpots() {
+    try {
+      const res = await fetch('/api/spots', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      const d = data['s1'];
+      if (!d) return;
+      const bar    = document.getElementById('spot-bar');
+      const label  = document.getElementById('spot-label');
+      const countL = document.getElementById('spot-count-label');
+      const isFull = !d.open || d.available <= 0;
+      const isUrge = !isFull && d.available <= d.threshold;
+      const pct    = isFull ? 0 : Math.max(4, Math.round((d.available / d.max) * 100));
+
+      bar.style.width = pct + '%';
+      bar.style.background = isFull ? '#c0392b' : isUrge ? '#e67e22' : '#0C2340';
+
+      if (isFull) {
+        countL.textContent = 'Full';
+        countL.style.color = '#c0392b';
+        label.textContent  = 'Registration closed — event is full';
+        label.className    = 'spot-label full';
+        const btn = document.getElementById('submit-btn');
+        if (btn) { btn.disabled = true; btn.textContent = 'Registration Closed'; }
+      } else if (isUrge) {
+        countL.textContent = d.available + ' left';
+        countL.style.color = '#e67e22';
+        label.textContent  = `⚡ Only ${d.available} of ${d.max} spots left!`;
+        label.className    = 'spot-label urgent';
+      } else {
+        countL.textContent = d.available + ' of ' + d.max;
+        label.textContent  = 'Capped at ' + d.max + ' athletes — register to hold your spot';
+        label.className    = 'spot-label';
+      }
+    } catch (e) { /* silently fall back */ }
+  })();
+  // ──────────────────────────────────────────────────────────────────────────
+
+  async function submitRegistration() {
+    const firstName = document.getElementById('first-name').value.trim();
+    const lastName  = document.getElementById('last-name').value.trim();
+    const email     = document.getElementById('email').value.trim();
+    const phone     = document.getElementById('phone').value.trim();
+    const grade     = document.getElementById('grade').value;
+    const school    = document.getElementById('school').value.trim();
+
+    if (!firstName || !lastName || !email) {
+      alert('Please fill in your name and email.');
+      return;
+    }
+    if (!school) {
+      alert("Please enter the athlete's school name.");
+      return;
+    }
+
+    const btn = document.getElementById('submit-btn');
+    btn.disabled = true;
+    btn.textContent = 'Registering…';
+
+    try {
+      const res = await fetch('/api/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          firstName, lastName, email, phone, grade, school,
+          session: 's1',
+          event: 'Free Co-Ed Skills Clinic (10:00 AM – 12:00 PM)',
+        })
+      });
+
+      if (res.ok) {
+        document.getElementById('form-wrap').style.display = 'none';
+        const ss = document.getElementById('success-state');
+        ss.style.display = 'block';
+        document.getElementById('success-msg').textContent =
+          `${firstName}, you're registered! See you Sunday, December 6th at 10 AM — Rowland High School Gymnasium.`;
+      } else {
+        throw new Error('Server error');
+      }
+    } catch {
+      btn.disabled = false;
+      btn.textContent = 'Reserve My Spot →';
+      alert('Something went wrong. Please try again.');
+    }
+  }
+
   // ── Event expiration ───────────────────────────────────────────────────────
   (function checkExpired() {
     const EVENT_END = new Date(2026, 11, 7, 0, 0, 0); // Dec 7 2026 00:00 local = after Dec 6
