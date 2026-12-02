@@ -30,13 +30,16 @@ function parseRefId(refId) {
     const data = JSON.parse(json);
     if (data.slug && data.sessionId) return data;
   } catch {}
-  // Pipe-delimited format: monthly-program|sessionId|name|email|grade|school|phone|balanceDue
+  // Pipe-delimited format: monthly-program|sessionId|name|email|grade|school|phone|typeOrBalanceDue
   const parts = refId.split('|');
   if (parts.length >= 2) {
     const sessionId = parts[1];
     const sessionLabel = sessionId === 's2'
       ? 'Session 2: High School Division (12:00 PM – 2:00 PM)'
       : 'Session 1: Grades 4th–8th (10:00 AM – 12:00 PM)';
+    // parts[7] is 'full' for full checkout, or '$X.XX' balance for rsvp
+    const last = parts[7] || '';
+    const isFullPayment = last === 'full';
     return {
       slug:         parts[0],
       sessionId,
@@ -46,8 +49,8 @@ function parseRefId(refId) {
       grade:        parts[4] || '',
       school:       parts[5] || '',
       phone:        parts[6] || '',
-      balanceDue:   parts[7] || '',
-      type:         'rsvp_deposit',
+      balanceDue:   isFullPayment ? '' : last,
+      type:         isFullPayment ? 'full' : 'rsvp_deposit',
       eventName:    'Monthly Program',
       displayDate:  'Every Sunday · Starting November 15th',
       legacy: true,
