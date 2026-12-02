@@ -37,24 +37,19 @@ export default async function handler(req, res) {
     ? 'Session 1: Grades 4th–8th (10:00 AM – 12:00 PM)'
     : 'Session 2: High School Division (12:00 PM – 2:00 PM)';
 
-  // Encode registration data for webhook email (same format as event.html)
-  const refData = {
-    slug: 'monthly-program',
-    sessionId: session || 's1',
-    sessionLabel,
-    name: `${firstName} ${lastName}`,
-    grade: grade || '',
-    school: school || '',
+  // Encode registration data for webhook email.
+  // Stripe limits client_reference_id to 200 chars — use pipe-delimited format.
+  // Format: monthly-program|sessionId|name|email|grade|school|phone|balanceDue
+  const clientRefId = [
+    'monthly-program',
+    session || 's1',
+    `${firstName} ${lastName}`,
     email,
-    phone: phone || '',
-    eventName: 'Monthly Program',
-    displayDate: 'Every Sunday · Starting November 15th',
-    type: 'rsvp_deposit',
-    balanceDue: `$${(balanceCents / 100).toFixed(2)}`,
-  };
-  const clientRefId = Buffer.from(JSON.stringify(refData))
-    .toString('base64')
-    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+    grade || '',
+    school || '',
+    phone || '',
+    `$${(balanceCents / 100).toFixed(2)}`,
+  ].join('|').slice(0, 200); // hard cap just in case
 
   const sessionParams = {
     mode: 'payment',

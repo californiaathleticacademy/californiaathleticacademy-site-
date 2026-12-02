@@ -85,7 +85,9 @@ export default async function handler(req, res) {
     if (!response.ok) {
       const err = await response.text();
       console.error('Resend error:', err);
-      return res.status(500).json({ error: 'Email delivery failed. Please try again.' });
+      let resendMsg = 'Email delivery failed.';
+      try { resendMsg = JSON.parse(err)?.message || resendMsg; } catch {}
+      return res.status(500).json({ error: resendMsg });
     }
 
     // Confirmation email to athlete/parent

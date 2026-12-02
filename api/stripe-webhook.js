@@ -30,10 +30,28 @@ function parseRefId(refId) {
     const data = JSON.parse(json);
     if (data.slug && data.sessionId) return data;
   } catch {}
-  // Fall back to legacy pipe-delimited format: slug|sessionId|name
+  // Pipe-delimited format: monthly-program|sessionId|name|email|grade|school|phone|balanceDue
   const parts = refId.split('|');
   if (parts.length >= 2) {
-    return { slug: parts[0], sessionId: parts[1], name: parts[2] || '', legacy: true };
+    const sessionId = parts[1];
+    const sessionLabel = sessionId === 's2'
+      ? 'Session 2: High School Division (12:00 PM – 2:00 PM)'
+      : 'Session 1: Grades 4th–8th (10:00 AM – 12:00 PM)';
+    return {
+      slug:         parts[0],
+      sessionId,
+      sessionLabel,
+      name:         parts[2] || '',
+      email:        parts[3] || '',
+      grade:        parts[4] || '',
+      school:       parts[5] || '',
+      phone:        parts[6] || '',
+      balanceDue:   parts[7] || '',
+      type:         'rsvp_deposit',
+      eventName:    'Monthly Program',
+      displayDate:  'Every Sunday · Starting November 15th',
+      legacy: true,
+    };
   }
   return null;
 }
