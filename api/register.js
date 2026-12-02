@@ -24,16 +24,20 @@ export default async function handler(req, res) {
   }
 
   const isMonthly = event && event.toLowerCase().includes('monthly');
+  const isClinic  = event && (event.toLowerCase().includes('clinic') || event.toLowerCase().includes('co-ed') || event.toLowerCase().includes('training'));
+
   const eventLabel = isMonthly
     ? 'Monthly Program — Every Sunday · Starting November 15th'
-    : 'Girls Basketball Skills Clinic';
+    : isClinic
+      ? 'Co-Ed Training — December 6th, 2026'
+      : (event || 'Skills Clinic');
 
-  // Session labels match the actual monthly program sessions
-  const SESSION_LABELS = {
-    s1: 'Session 1: Grades 4th–8th (10:00 AM – 12:00 PM)',
-    s2: 'Session 2: High School Division (12:00 PM – 2:00 PM)',
-  };
-  const sessionLabel = SESSION_LABELS[session] || session;
+  // Session labels: clinic has one session (8:30–10 AM); monthly uses two sessions
+  const sessionLabel = isMonthly
+    ? (session === 's2'
+        ? 'Session 2: High School Division (12:00 PM – 2:00 PM)'
+        : 'Session 1: Grades 4th–8th (10:00 AM – 12:00 PM)')
+    : 'December 6th, 2026 · 8:30 AM – 10:00 AM · Rowland High School Gymnasium';
 
   const timestamp = new Date().toLocaleString('en-US', {
     timeZone: 'America/Los_Angeles',
