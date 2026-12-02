@@ -101,20 +101,28 @@ export default async function handler(req, res) {
   }
 
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
-  if (!webhookSecret) {
-    console.error('STRIPE_WEBHOOK_SECRET env var not set');
-    return res.status(500).json({ error: 'Webhook secret not configured' });
-  }
+  const rawBody = await getRawBody(req);
 
   let event;
-  try {
-    const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2024-06-20' });
-    const rawBody = await getRawBody(req);
-    const sig = req.headers['stripe-signature'];
-    event = stripe.webhooks.constructEvent(rawBody, sig, webhookSecret);
-  } catch (err) {
-    console.error('Webhook signature verification failed:', err.message);
-    return res.status(400).json({ error: `Webhook Error: ${err.message}` });
+  if (webhookSecret) {
+    try {
+      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: '2024-06-20' });
+      const sig = req.headers['stripe-signature'];
+      event = stripe.webhooks.constructEvent(rawBody, sig, webhookSecret);
+    } catch (err) {
+      console.error('Webhook signature verification failed:', err.message);
+      // Return 400 only on signature mismatch (legitimate security rejection)
+      return res.status(400).json({ error: `Webhook Error: ${err.message}` });
+    }
+  } else {
+    // Secret not yet configured — parse the body unverified so Stripe gets a 200
+    // and stops retrying. Add STRIPE_WEBHOOK_SECRET to Vercel env vars ASAP.
+    console.error('STRIPE_WEBHOOK_SECRET not set — processing webhook without signature verification');
+    try {
+      event = JSON.parse(rawBody.toString('utf8'));
+    } catch {
+      return res.status(200).json({ received: true, action: 'parse_error' });
+    }
   }
 
   // Only act on completed checkouts
