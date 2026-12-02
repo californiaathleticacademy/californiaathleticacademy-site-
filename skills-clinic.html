@@ -646,12 +646,19 @@
         document.getElementById('success-msg').textContent =
           `${firstName}, you're registered! See you Sunday, December 6th at 8:30 AM — Rowland High School Gymnasium.`;
       } else {
-        throw new Error('Server error');
+        let errMsg = 'Something went wrong. Please try again.';
+        try {
+          const data = await res.json();
+          if (data && data.error) errMsg = data.error;
+        } catch {}
+        btn.disabled = false;
+        btn.textContent = 'Reserve My Spot →';
+        alert('Error ' + res.status + ': ' + errMsg);
       }
-    } catch {
+    } catch (err) {
       btn.disabled = false;
       btn.textContent = 'Reserve My Spot →';
-      alert('Something went wrong. Please try again.');
+      alert('Network error: ' + err.message);
     }
   }
 
