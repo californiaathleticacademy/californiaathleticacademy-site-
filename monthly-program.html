@@ -731,12 +731,12 @@
 
       window.location.href = checkoutData.url;
 
-    } catch {
+    } catch (err) {
       btnFull.disabled = false;
       btnRsvp.disabled = false;
       btnFull.textContent = 'Pay in Full · $199/month →';
       btnRsvp.textContent = 'RSVP — Hold My Spot · $9.99 deposit';
-      alert('Something went wrong. Please try again or contact us directly.');
+      alert('Error: ' + (err.message || 'Something went wrong. Please try again or contact us directly.'));
     }
   }
 
