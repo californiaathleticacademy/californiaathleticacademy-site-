@@ -41,11 +41,17 @@ export default async function handler(req, res) {
     hour: 'numeric', minute: '2-digit', hour12: true
   });
 
+  const resendKey = process.env.RESEND_API_KEY || process.env.Resend_API_KEY || process.env.Resend_KEY;
+  if (!resendKey) {
+    console.error('Missing RESEND_API_KEY environment variable');
+    return res.status(500).json({ error: 'Server configuration error.' });
+  }
+
   try {
     const response = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${process.env.Resend_API_KEY || process.env.Resend_KEY}`,
+        'Authorization': `Bearer ${resendKey}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
@@ -86,7 +92,7 @@ export default async function handler(req, res) {
     await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${process.env.Resend_API_KEY || process.env.Resend_KEY}`,
+        'Authorization': `Bearer ${resendKey}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
