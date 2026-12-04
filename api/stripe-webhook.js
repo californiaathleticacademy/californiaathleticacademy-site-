@@ -80,7 +80,7 @@ async function sendRegistrationEmail(reg) {
   `;
   await resend.emails.send({
     from: 'California Athletic Academy <noreply@californiaathleticacademy.com>',
-    to: 'Quentincarr@gmail.com',
+    to: 'qcarr@rowlandschools.org',
     subject,
     html,
   });
