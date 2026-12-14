@@ -86,6 +86,30 @@ async function sendRegistrationEmail(reg) {
   });
 }
 
+async function sendPaymentLinkEmail(session) {
+  const resend = new Resend(process.env.RESEND_API_KEY);
+  const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const d = session.customer_details || {};
+  const amount = typeof session.amount_total === 'number'
+    ? `$${(session.amount_total / 100).toFixed(2)}`
+    : 'unknown';
+  const label = session.metadata?.caa_type || 'Payment Link';
+  const row = (k, v) => v ? `<p style="font-family:Arial,sans-serif"><strong>${k}:</strong> ${esc(v)}</p>` : '';
+  await resend.emails.send({
+    from: 'California Athletic Academy <noreply@californiaathleticacademy.com>',
+    to: 'qcarr@rowlandschools.org',
+    subject: `New Payment — ${d.name || d.email || 'Unknown'} (${amount})`,
+    html: `
+      <h2 style="color:#0C2340;font-family:Arial,sans-serif">New Payment Received ✓</h2>
+      ${row('Name', d.name)}
+      ${row('Email', d.email)}
+      ${row('Phone', d.phone)}
+      ${row('Amount paid', amount)}
+      ${row('Type', label)}
+    `,
+  });
+}
+
 async function getRawBody(req) {
   return new Promise((resolve, reject) => {
     const chunks = [];
@@ -146,7 +170,13 @@ export default async function handler(req, res) {
       console.error('Email send failed:', emailErr.message);
     }
   } else {
-    console.log(`Webhook: could not parse client_reference_id "${refId}" — skipping email`);
+    // Payment Link checkouts carry no client_reference_id — email from Stripe's customer details
+    console.log(`Webhook: no client_reference_id ("${refId}") — sending payment-link notification`);
+    try {
+      await sendPaymentLinkEmail(stripeSession);
+    } catch (emailErr) {
+      console.error('Payment-link email send failed:', emailErr.message);
+    }
   }
 
   // --- Decrement spot counter ---
